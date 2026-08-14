@@ -42,6 +42,12 @@ export function mediaKindOfUrl(url: string): MediaKind {
   return mediaKindOfName(pathname);
 }
 
+/** True for uploaded media — live (/media/<id>) or inside a snapshot
+ *  (/snapshots/<slug>/media/<id>). */
+export function isMediaUrl(url: string): boolean {
+  return /^\/media\//.test(url) || /^\/snapshots\/[a-z0-9-]+\/media\//.test(url);
+}
+
 export function mimeOfName(name: string): string {
   return MIME[extOfName(name)] ?? "application/octet-stream";
 }

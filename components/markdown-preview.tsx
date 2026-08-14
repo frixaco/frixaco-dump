@@ -4,7 +4,7 @@
 
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { extOfName, mediaKindOfName } from "@/lib/media";
+import { extOfName, isMediaUrl, mediaKindOfName } from "@/lib/media";
 
 function MediaItem({ src, label = "" }: { src: string; label?: string }) {
   const kind = mediaKindOfName(src);
@@ -37,13 +37,13 @@ export function MarkdownPreview({ markdown }: { markdown: string }) {
         components={{
           img: ({ src, alt }) => {
             if (typeof src !== "string") return null;
-            return src.startsWith("/media/")
+            return isMediaUrl(src)
               ? <MediaItem src={src} label={alt ?? ""} />
               : <img src={src} alt={alt ?? ""} loading="lazy" />;
           },
           a: ({ href, children }) => {
             const url = href ?? "";
-            if (url.startsWith("/media/")) {
+            if (isMediaUrl(url)) {
               return (
                 <MediaItem
                   src={url}
