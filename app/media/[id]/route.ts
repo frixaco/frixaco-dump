@@ -1,8 +1,10 @@
 // Streams stored media with HTTP Range support so videos can seek.
+// DELETE removes a file (called by the editor's remove button).
 
 import { createReadStream, promises as fs } from "node:fs";
 import { Readable } from "node:stream";
-import { mediaFilePath } from "@/lib/store";
+import { isEditRequest } from "@/lib/auth";
+import { mediaFilePath, removeMediaFile } from "@/lib/store";
 import { mimeOfName } from "@/lib/media";
 
 function parseRange(
@@ -67,4 +69,16 @@ export async function GET(request: Request, ctx: { params: Promise<{ id: string 
   }
   const body = Readable.toWeb(createReadStream(file)) as ReadableStream;
   return new Response(body, { status: 200, headers });
+}
+
+export async function DELETE(
+  _request: Request,
+  ctx: { params: Promise<{ id: string }> },
+) {
+  if (!(await isEditRequest())) {
+    return new Response("unauthorized", { status: 401 });
+  }
+  const { id } = await ctx.params;
+  await removeMediaFile(decodeURIComponent(id));
+  return new Response(null, { status: 204 });
 }

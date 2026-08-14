@@ -17,7 +17,7 @@ Personal single-document dump: view anywhere, edit via a secret route.
 | `/<code>`      | Editor (edit/preview toggle, save) — 404 unless code matches  |
 | `/api/upload`  | Streaming file upload, 500 MB cap, cookie-gated               |
 | `/api/document`| Save the markdown document (atomic write + media GC)          |
-| `/media/<id>`  | Stored media with HTTP Range support                          |
+| `/media/<id>`  | Stored media: GET with HTTP Range, cookie-gated DELETE        |
 
 ## Env vars
 

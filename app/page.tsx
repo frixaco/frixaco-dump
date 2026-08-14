@@ -1,6 +1,7 @@
 // Public route: always shows the preview of the single document.
 
 import { readDocument } from "@/lib/store";
+import { Brand } from "@/components/brand";
 import { MarkdownPreview } from "@/components/markdown-preview";
 
 export const dynamic = "force-dynamic";
@@ -11,10 +12,7 @@ export default async function Home() {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="flex items-center justify-between border-b-2 border-ink px-4 py-3 md:px-8">
-        <div className="flex items-center gap-2">
-          <span className="block size-3 border border-ink bg-accent" />
-          <span className="font-bold tracking-widest">DUMP</span>
-        </div>
+        <Brand />
         <span className="text-xs text-neutral-500">
           {updatedAt
             ? `updated ${updatedAt.toLocaleDateString("en-US", { month: "short", day: "numeric" })} ${updatedAt.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}`

@@ -4,8 +4,8 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
-export const DATA_DIR = process.env.DATA_DIR ?? path.join(process.cwd(), "data");
-export const DOC_PATH = path.join(DATA_DIR, "document.md");
+const DATA_DIR = process.env.DATA_DIR ?? path.join(process.cwd(), "data");
+const DOC_PATH = path.join(DATA_DIR, "document.md");
 export const MEDIA_DIR = path.join(DATA_DIR, "media");
 
 /** Media files are stored as `<uuid>.<ext>`; never trust raw input as a path. */

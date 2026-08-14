@@ -61,9 +61,3 @@ export function formatBytes(n: number): string {
   do { v /= 1024; i++; } while (v >= 1024 && i < units.length - 1);
   return `${v.toFixed(v >= 100 ? 0 : 1)} ${units[i]}`;
 }
-
-/** Extract the `uuid.ext` id from a `/media/<id>` URL. */
-export function mediaIdOfUrl(url: string): string | null {
-  const m = /\/media\/([0-9a-f-]{36}\.[a-z0-9]{1,8})/.exec(url);
-  return m ? m[1] : null;
-}

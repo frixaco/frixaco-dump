@@ -24,7 +24,7 @@ function MediaView({ node, deleteNode }: NodeViewProps) {
 
   const remove = () => {
     if (id) {
-      fetch(`/api/media/${id}`, { method: "DELETE" }).catch(() => {});
+      fetch(`/media/${id}`, { method: "DELETE" }).catch(() => {});
     }
     deleteNode();
   };

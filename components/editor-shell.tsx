@@ -11,6 +11,7 @@ import Image from "@tiptap/extension-image";
 import Placeholder from "@tiptap/extension-placeholder";
 import { Markdown } from "tiptap-markdown";
 import { DumpMedia } from "./dump-media-node";
+import { Brand } from "./brand";
 import { MarkdownPreview } from "./markdown-preview";
 import { MAX_UPLOAD_BYTES, formatBytes } from "@/lib/media";
 
@@ -163,9 +164,8 @@ export function EditorShell({
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="flex flex-wrap items-center gap-3 border-b-2 border-ink px-4 py-3 md:px-8">
-        <Link href="/" className="flex items-center gap-2">
-          <span className="block size-3 border border-ink bg-accent" />
-          <span className="font-bold tracking-widest">DUMP</span>
+        <Link href="/">
+          <Brand />
         </Link>
 
         <span className="flex-1" />

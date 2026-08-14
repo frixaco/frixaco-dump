@@ -5,7 +5,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 
-export function editSecret(): string | undefined {
+function editSecret(): string | undefined {
   return process.env.EDIT_SECRET || undefined;
 }
 
