@@ -15,9 +15,12 @@ Personal single-document dump: view anywhere, edit via a secret route.
 | -------------- | ------------------------------------------------------------- |
 | `/`            | Public preview of the single document                         |
 | `/<code>`      | Editor (edit/preview toggle, save) — 404 unless code matches  |
+| `/<slug>`      | Published snapshot: `<doc-title>-<date>-<hash>`               |
 | `/api/upload`  | Streaming file upload, 500 MB cap, cookie-gated               |
 | `/api/document`| Save the markdown document (atomic write + media GC)          |
+| `/api/publish` | Snapshot the current markdown as a public share               |
 | `/media/<id>`  | Stored media: GET with HTTP Range, cookie-gated DELETE        |
+| `/snapshots/<slug>/media/<id>` | Snapshot media: GET with HTTP Range                 |
 
 ## Env vars
 
@@ -31,6 +34,18 @@ Personal single-document dump: view anywhere, edit via a secret route.
 2. Upload via button, paste, or drag-drop. Media shows inline in edit mode.
 3. Save (button or `cmd+s`). On save, media files no longer referenced in
    the document are deleted from disk.
+4. Publish snapshots the current editor state (even unsaved) as a share at
+   `/<doc-title>-<date>-<hash>` — e.g. `dump.frixaco.com/video-notes-2026-08-14-x3k2`.
+   A bar shows the link with a copy button.
+
+## Snapshots
+
+- Each publish writes `snapshots/<slug>.md` and hard-links the media it
+  references into `snapshots/<slug>/media/`. Hard links cost no extra disk,
+  and a snapshot keeps working when the live document later deletes or GCs
+  those files (the snapshot link keeps the file alive).
+- Snapshots are immutable. To remove one, delete its `.md` and `media/` dir
+  from `data/snapshots/` (Railway: `railway ssh` → `/data/snapshots`).
 
 ## Storage notes
 

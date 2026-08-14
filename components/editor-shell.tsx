@@ -29,6 +29,8 @@ export function EditorShell({
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [uploading, setUploading] = useState<{ name: string }[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
+  const [published, setPublished] = useState<{ slug: string; url: string } | null>(null);
+  const [copied, setCopied] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const editor = useEditor({
@@ -134,6 +136,24 @@ export function EditorShell({
     }
   }
 
+  /** Snapshot the current editor state as a share at /<slug>. */
+  async function doPublish() {
+    if (!editor) return;
+    setPublished(null);
+    try {
+      const res = await fetch("/api/publish", {
+        method: "POST",
+        body: previewMarkdown,
+        headers: { "content-type": "text/plain" },
+      });
+      if (!res.ok) throw new Error(`publish failed (${res.status})`);
+      setPublished(await res.json());
+      setCopied(false);
+    } catch (err) {
+      setNotice((err as Error).message);
+    }
+  }
+
   // cmd/ctrl+s — keydown bubbles to the root even when a button has focus.
   const onKeyDown = (e: React.KeyboardEvent) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
@@ -189,6 +209,14 @@ export function EditorShell({
 
         <button
           type="button"
+          onClick={() => void doPublish()}
+          className={`${btn} border border-ink hover:bg-fog`}
+        >
+          publish
+        </button>
+
+        <button
+          type="button"
           onClick={() => void doSave()}
           disabled={saveState === "saving"}
           className={`${btn} border border-ink bg-accent font-bold disabled:opacity-50`}
@@ -216,6 +244,38 @@ export function EditorShell({
             type="button"
             className="float-right cursor-pointer font-bold"
             onClick={() => setNotice(null)}
+            aria-label="dismiss"
+          >
+            ×
+          </button>
+        </div>
+      )}
+
+      {published && (
+        <div className="border-b border-ink bg-accent px-4 py-1.5 text-xs md:px-8">
+          published{" "}
+          <a
+            href={published.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline"
+          >
+            {published.url}
+          </a>{" "}
+          <button
+            type="button"
+            className="cursor-pointer font-bold"
+            onClick={() => {
+              void navigator.clipboard.writeText(published.url);
+              setCopied(true);
+            }}
+          >
+            {copied ? "copied" : "copy"}
+          </button>
+          <button
+            type="button"
+            className="float-right cursor-pointer font-bold"
+            onClick={() => setPublished(null)}
             aria-label="dismiss"
           >
             ×
