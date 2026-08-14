@@ -145,7 +145,8 @@ export async function publishSnapshot(markdown: string): Promise<string> {
   const base = `${slugify(docTitleOf(markdown))}-${date}`;
   let slug = "";
   for (let i = 0; i < 10; i++) {
-    const candidate = `${base}-${randomBytes(3).toString("base64url").toLowerCase()}`;
+    // hex: always lowercase alphanumerics — no dash collisions with the slug format
+    const candidate = `${base}-${randomBytes(3).toString("hex")}`;
     if (!(await exists(path.join(SNAPSHOT_DIR, `${candidate}.md`)))) {
       slug = candidate;
       break;
