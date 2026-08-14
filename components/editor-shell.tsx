@@ -41,7 +41,7 @@ export function EditorShell({
       Image,
       DumpMedia,
       Placeholder.configure({ placeholder: "start dumping…" }),
-      Markdown.configure({ transformPastedText: false }),
+      Markdown,
     ],
     content: initialContent,
     onUpdate: () =>
