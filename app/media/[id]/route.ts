@@ -35,12 +35,8 @@ export async function GET(request: Request, ctx: { params: Promise<{ id: string 
   const file = mediaFilePath(id);
   if (!file) return new Response("not found", { status: 404 });
 
-  let stat;
-  try {
-    stat = await fs.stat(file);
-  } catch {
-    return new Response("not found", { status: 404 });
-  }
+  const stat = await fs.stat(file).catch(() => null);
+  if (!stat) return new Response("not found", { status: 404 });
 
   const headers = new Headers({
     "content-type": mimeOfName(id),

@@ -27,9 +27,7 @@ export function EditorShell({
   const [mode, setMode] = useState<"edit" | "preview">("edit");
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [savedAt, setSavedAt] = useState<Date | null>(null);
-  const [uploading, setUploading] = useState<
-    { key: symbol; name: string }[]
-  >([]);
+  const [uploading, setUploading] = useState<{ name: string }[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -79,7 +77,7 @@ export function EditorShell({
         setNotice(`“${file.name}” is over 500 MB`);
         continue;
       }
-      const entry = { key: Symbol(), name: file.name };
+      const entry = { name: file.name };
       setUploading((u) => [...u, entry]);
       try {
         const res = await fetch(
@@ -106,7 +104,7 @@ export function EditorShell({
       } catch (err) {
         setNotice(`upload failed: ${(err as Error).message}`);
       } finally {
-        setUploading((u) => u.filter((x) => x.key !== entry.key));
+        setUploading((u) => u.filter((x) => x !== entry));
       }
     }
   }
@@ -136,19 +134,13 @@ export function EditorShell({
     }
   }
 
-  // cmd/ctrl+s — always use the latest save closure.
-  const saveRef = useRef(doSave);
-  saveRef.current = doSave;
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
-        e.preventDefault();
-        void saveRef.current();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  // cmd/ctrl+s — keydown bubbles to the root even when a button has focus.
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+      e.preventDefault();
+      void doSave();
+    }
+  };
 
   // Warn before closing with unsaved changes.
   useEffect(() => {
@@ -162,7 +154,7 @@ export function EditorShell({
     "cursor-pointer px-3 py-1.5 text-xs uppercase tracking-wider transition-colors";
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col" onKeyDown={onKeyDown}>
       <header className="flex flex-wrap items-center gap-3 border-b-2 border-ink px-4 py-3 md:px-8">
         <Link href="/">
           <Brand />

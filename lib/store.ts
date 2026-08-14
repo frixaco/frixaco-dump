@@ -9,7 +9,9 @@ const DOC_PATH = path.join(DATA_DIR, "document.md");
 export const MEDIA_DIR = path.join(DATA_DIR, "media");
 
 /** Media files are stored as `<uuid>.<ext>`; never trust raw input as a path. */
-const MEDIA_ID_RE = /^[0-9a-f-]{36}\.[a-z0-9]{1,8}$/;
+const MEDIA_ID_SRC = "[0-9a-f-]{36}\\.[a-z0-9]{1,8}";
+const MEDIA_ID_RE = new RegExp(`^${MEDIA_ID_SRC}$`);
+const MEDIA_REF_RE = new RegExp(`/media/(${MEDIA_ID_SRC})`, "g");
 
 const WELCOME = `# dump
 
@@ -72,7 +74,7 @@ export async function removeMediaFile(id: string): Promise<boolean> {
 /** Delete stored media that no longer appears in the document. */
 async function removeUnreferencedMedia(markdown: string): Promise<void> {
   const referenced = new Set<string>();
-  for (const m of markdown.matchAll(/\/media\/([0-9a-f-]{36}\.[a-z0-9]{1,8})/g)) {
+  for (const m of markdown.matchAll(MEDIA_REF_RE)) {
     referenced.add(m[1]);
   }
   let names: string[] = [];

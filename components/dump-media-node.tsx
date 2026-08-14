@@ -13,20 +13,13 @@ import { Node, mergeAttributes } from "@tiptap/core";
 import { ReactNodeViewRenderer, type NodeViewProps } from "@tiptap/react";
 import { formatBytes, mediaKindOfUrl } from "@/lib/media";
 
-function MediaView({ node, deleteNode }: NodeViewProps) {
+function MediaView({ node, deleteNode, selected }: NodeViewProps) {
   const { src, name, kind, size, id } = node.attrs as {
     src: string;
     name: string;
     kind: "image" | "video" | "audio" | "file";
     size: number | null;
     id: string | null;
-  };
-
-  const remove = () => {
-    if (id) {
-      fetch(`/media/${id}`, { method: "DELETE" }).catch(() => {});
-    }
-    deleteNode();
   };
 
   return (
@@ -71,8 +64,12 @@ function MediaView({ node, deleteNode }: NodeViewProps) {
         </a>
       )}
 
-      {/* hover controls: name + remove */}
-      <div className="absolute top-0 right-0 flex max-w-full items-stretch border border-line bg-paper opacity-0 transition-opacity group-hover:opacity-100">
+      {/* controls: name + remove; always visible when the node is selected */}
+      <div
+        className={`absolute top-0 right-0 flex max-w-full items-stretch border border-line bg-paper transition-opacity ${
+          selected ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+        }`}
+      >
         {kind !== "file" && name && (
           <span className="max-w-56 truncate px-2 py-1 text-xs leading-5">
             {name}
@@ -80,7 +77,12 @@ function MediaView({ node, deleteNode }: NodeViewProps) {
         )}
         <button
           type="button"
-          onClick={remove}
+          onClick={() => {
+            if (id) {
+              fetch(`/media/${id}`, { method: "DELETE" }).catch(() => {});
+            }
+            deleteNode();
+          }}
           title="remove"
           className="cursor-pointer border-l border-line px-2 py-1 text-xs leading-5 hover:bg-accent"
         >
