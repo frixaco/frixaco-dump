@@ -19,6 +19,8 @@ Personal single-document dump: view anywhere, edit via a secret route.
 | `/api/upload`  | Streaming file upload, 500 MB cap, cookie-gated               |
 | `/api/document`| Save the markdown document (atomic write + media GC)          |
 | `/api/publish` | Snapshot the current markdown as a public share               |
+| `/api/snapshots` | List published snapshots (edit-gated)                     |
+| `/api/snapshots/<slug>` | POST loads into the doc, DELETE unpublishes (edit-gated) |
 | `/media/<id>`  | Stored media: GET with HTTP Range, cookie-gated DELETE        |
 | `/snapshots/<slug>/media/<id>` | Snapshot media: GET with HTTP Range                 |
 
@@ -46,6 +48,10 @@ Personal single-document dump: view anywhere, edit via a secret route.
   those files (the snapshot link keeps the file alive).
 - Snapshots are immutable. To remove one, delete its `.md` and `media/` dir
   from `data/snapshots/` (Railway: `railway ssh` → `/data/snapshots`).
+- The editor's **shares** button lists all snapshots in a flat modal. Each row
+  has two icon actions: **load into document** (replaces the current document,
+  wiping it — snapshot media is hard-linked back in, old media is GC'd) and
+  **unpublish** (deletes the snapshot). Both ask for confirmation first.
 
 ## Storage notes
 

@@ -13,6 +13,7 @@ import { Markdown } from "tiptap-markdown";
 import { DumpMedia } from "./dump-media-node";
 import { Brand } from "./brand";
 import { MarkdownPreview } from "./markdown-preview";
+import { SharesModal } from "./shares-modal";
 import { MAX_UPLOAD_BYTES, formatBytes } from "@/lib/media";
 
 type SaveState = "idle" | "dirty" | "saving" | "saved" | "error";
@@ -31,6 +32,7 @@ export function EditorShell({
   const [notice, setNotice] = useState<string | null>(null);
   const [published, setPublished] = useState<{ slug: string; url: string } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [sharesOpen, setSharesOpen] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const editor = useEditor({
@@ -154,6 +156,13 @@ export function EditorShell({
     }
   }
 
+  /** Load a published snapshot into the editor (the server doc was replaced). */
+  function loadIntoEditor(markdown: string) {
+    editor?.commands.setContent(markdown, { emitUpdate: false });
+    setSavedAt(new Date());
+    setSaveState("saved");
+  }
+
   // cmd/ctrl+s — keydown bubbles to the root even when a button has focus.
   const onKeyDown = (e: React.KeyboardEvent) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
@@ -222,6 +231,14 @@ export function EditorShell({
           className={`${btn} border border-ink bg-accent font-bold disabled:opacity-50`}
         >
           save
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setSharesOpen(true)}
+          className={`${btn} border border-ink hover:bg-fog`}
+        >
+          shares
         </button>
 
         <span className="min-w-28 text-right text-xs text-neutral-500 tabular-nums">
@@ -314,6 +331,13 @@ export function EditorShell({
         <span>dump.frixaco.com</span>
         <span>{formatBytes(previewMarkdown.length)}</span>
       </footer>
+
+      {sharesOpen && (
+        <SharesModal
+          onClose={() => setSharesOpen(false)}
+          onLoad={loadIntoEditor}
+        />
+      )}
     </div>
   );
 }

@@ -98,7 +98,12 @@ async function removeUnreferencedMedia(markdown: string): Promise<void> {
 // document deletes or GCs the original file.
 
 /** Slugs we generate: `<doc-title>-<date>-<hash>` — validate before use. */
-const SNAPSHOT_SLUG_RE = /^[a-z0-9-]{1,80}$/;
+const SLUG_SRC = "[a-z0-9-]{1,80}";
+const SNAPSHOT_SLUG_RE = new RegExp(`^${SLUG_SRC}$`);
+const SNAP_MEDIA_REF_RE = new RegExp(
+  `/snapshots/${SLUG_SRC}/media/(${MEDIA_ID_SRC})`,
+  "g",
+);
 
 function docTitleOf(markdown: string): string {
   const m = /^#\s+(.+)$/m.exec(markdown);
@@ -182,6 +187,80 @@ export function snapshotMediaFilePath(
 ): string | null {
   if (!SNAPSHOT_SLUG_RE.test(slug) || !MEDIA_ID_RE.test(id)) return null;
   return path.join(SNAPSHOT_DIR, slug, "media", id);
+}
+
+export type SnapshotMeta = {
+  slug: string;
+  title: string;
+  publishedAt: Date | null;
+};
+
+/** All published snapshots, newest first. */
+export async function listSnapshots(): Promise<SnapshotMeta[]> {
+  let names: string[] = [];
+  try {
+    names = await fs.readdir(SNAPSHOT_DIR);
+  } catch {
+    return []; // no snapshots yet
+  }
+  const metas = await Promise.all(
+    names
+      .filter((n) => n.endsWith(".md"))
+      .map(async (n) => {
+        const slug = n.slice(0, -3);
+        const snap = await readSnapshot(slug);
+        return snap
+          ? { slug, title: docTitleOf(snap.content) || slug, publishedAt: snap.publishedAt }
+          : null;
+      }),
+  );
+  return metas
+    .filter((m): m is SnapshotMeta => m !== null)
+    .sort((a, b) => (b.publishedAt?.getTime() ?? 0) - (a.publishedAt?.getTime() ?? 0));
+}
+
+/**
+ * Replaces the live document with the snapshot: media urls are rewritten back
+ * to /media and the snapshot's files are hard-linked into the live media dir
+ * (no extra disk). writeDocument then GCs media the new document no longer
+ * references — i.e. the previous document is fully wiped. Returns the loaded
+ * markdown, or null when the snapshot does not exist.
+ */
+export async function loadSnapshot(slug: string): Promise<string | null> {
+  const snap = await readSnapshot(slug);
+  if (!snap) return null;
+
+  const refs = new Set<string>();
+  for (const m of snap.content.matchAll(SNAP_MEDIA_REF_RE)) refs.add(m[1]);
+  const markdown = snap.content.replace(SNAP_MEDIA_REF_RE, "/media/$1");
+
+  if (refs.size > 0) await fs.mkdir(MEDIA_DIR, { recursive: true });
+  await Promise.all(
+    [...refs].map(async (id) => {
+      try {
+        await fs.link(
+          path.join(SNAPSHOT_DIR, slug, "media", id),
+          path.join(MEDIA_DIR, id),
+        );
+      } catch (err) {
+        const code = (err as NodeJS.ErrnoException)?.code;
+        // EEXIST: already in live media; ENOENT: snapshot media was missing
+        if (code === "EEXIST" || code === "ENOENT") return;
+        throw err;
+      }
+    }),
+  );
+
+  await writeDocument(markdown);
+  return markdown;
+}
+
+/** Unpublish: remove the snapshot markdown and its media links. */
+export async function deleteSnapshot(slug: string): Promise<boolean> {
+  if (!SNAPSHOT_SLUG_RE.test(slug)) return false;
+  await fs.rm(path.join(SNAPSHOT_DIR, `${slug}.md`), { force: true });
+  await fs.rm(path.join(SNAPSHOT_DIR, slug), { recursive: true, force: true });
+  return true;
 }
 
 async function exists(file: string): Promise<boolean> {
