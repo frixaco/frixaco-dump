@@ -5,23 +5,63 @@
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { extOfName, isMediaUrl, mediaKindOfName } from "@/lib/media";
+import { DownloadIcon } from "./download-icon";
 
-function MediaItem({ src, label = "" }: { src: string; label?: string }) {
-  const kind = mediaKindOfName(src);
-  if (kind === "image") return <img src={src} alt={label} loading="lazy" />;
-  if (kind === "video") {
-    return <video src={src} controls preload="metadata" playsInline />;
-  }
-  if (kind === "audio") {
-    return <audio src={src} controls preload="metadata" />;
-  }
+/** Filename for the download attribute: use the label when it looks like a
+ *  file name, otherwise fall back to the uuid basename. */
+function downloadName(src: string, label: string): string {
+  if (label && /\.[a-z0-9]{1,8}$/i.test(label)) return label;
+  return src.split("/").pop() ?? "download";
+}
+
+function Download({ src, name }: { src: string; name: string }) {
   return (
     <a
       href={src}
-      className="media-file"
-      target="_blank"
-      rel="noopener noreferrer"
+      download={name}
+      title={`download ${name}`}
+      aria-label={`download ${name}`}
+      className="flex h-7 w-7 items-center justify-center border border-line bg-paper text-ink hover:bg-accent"
     >
+      <DownloadIcon />
+    </a>
+  );
+}
+
+function MediaItem({ src, label = "" }: { src: string; label?: string }) {
+  const kind = mediaKindOfName(src);
+  const name = downloadName(src, label);
+
+  if (kind === "image") {
+    return (
+      <div className="media-item relative">
+        <img src={src} alt={label} loading="lazy" />
+        <span className="absolute top-0 right-0">
+          <Download src={src} name={name} />
+        </span>
+      </div>
+    );
+  }
+  if (kind === "video") {
+    return (
+      <div className="media-item relative">
+        <video src={src} controls preload="metadata" playsInline />
+        <span className="absolute top-0 right-0">
+          <Download src={src} name={name} />
+        </span>
+      </div>
+    );
+  }
+  if (kind === "audio") {
+    return (
+      <div className="media-item flex items-center gap-2">
+        <audio src={src} controls preload="metadata" className="flex-1" />
+        <Download src={src} name={name} />
+      </div>
+    );
+  }
+  return (
+    <a href={src} download={name} className="media-file">
       <span className="media-file-glyph" aria-hidden>↓</span>
       <span className="flex-1 truncate">{label || src}</span>
       <span className="media-file-ext">{extOfName(src) || "file"}</span>

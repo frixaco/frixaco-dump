@@ -164,6 +164,17 @@ body {
   margin: 0.75rem 0;
 }
 
+/* media-item wraps preview media so a download button can sit on top;
+   keep the spacing on the wrapper and neutralize the inner margin */
+.dump-prose .media-item {
+  margin: 0.75rem 0;
+}
+.dump-prose .media-item img,
+.dump-prose .media-item video,
+.dump-prose .media-item audio {
+  margin: 0;
+}
+
 /* file card (preview + editor) */
 .dump-prose .media-file {
   display: flex;

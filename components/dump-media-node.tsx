@@ -12,6 +12,7 @@
 import { Node, mergeAttributes } from "@tiptap/core";
 import { ReactNodeViewRenderer, type NodeViewProps } from "@tiptap/react";
 import { formatBytes, mediaKindOfUrl } from "@/lib/media";
+import { DownloadIcon } from "./download-icon";
 
 function MediaView({ node, deleteNode, selected }: NodeViewProps) {
   const { src, name, kind, size, id } = node.attrs as {
@@ -50,8 +51,7 @@ function MediaView({ node, deleteNode, selected }: NodeViewProps) {
       {kind === "file" && (
         <a
           href={src}
-          target="_blank"
-          rel="noopener noreferrer"
+          download={name || src.split("/").pop()}
           className="flex items-center gap-3 px-3 py-2.5"
         >
           <span className="media-file-glyph" aria-hidden>↓</span>
@@ -75,6 +75,15 @@ function MediaView({ node, deleteNode, selected }: NodeViewProps) {
             {name}
           </span>
         )}
+        <a
+          href={src}
+          download={name || src.split("/").pop()}
+          title="download"
+          aria-label="download"
+          className="flex items-center border-l border-line px-2 py-1 text-xs leading-5 hover:bg-accent"
+        >
+          <DownloadIcon />
+        </a>
         <button
           type="button"
           onClick={() => {
