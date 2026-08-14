@@ -1,77 +1,106 @@
-# dump.frixaco.com
+# dump
 
-Personal single-document dump: view anywhere, edit via a secret route.
+A personal single-document dump: one markdown file with a public preview, a
+secret edit route, inline media (image/video/audio previews, files as cards),
+and shareable point-in-time snapshots. Runs at [dump.frixaco.com](https://dump.frixaco.com).
+
+## Features
+
+- **Single document** — the home route always shows its preview.
+- **Editor** — TipTap with markdown input rules, edit/preview toggle, save
+  (button or `cmd+s`), upload via button, paste, or drag-drop (500 MB).
+- **Inline media** — images, video, and audio preview inline; anything else
+  renders as a download card. Every kind has a download button.
+- **Publish** — snapshot the current editor state (even unsaved) to a share at
+  `/<title>-<date>-<hash>`, e.g. `dump.frixaco.com/video-notes-2026-08-14-x3k2`.
+- **Shares** — a flat modal lists published snapshots with load-back and
+  unpublish actions.
+- **Flat UI** — square corners, no border radius; Geist Mono throughout.
 
 ## Stack
 
 - Next.js 16 (App Router, Turbopack), React 19, Tailwind v4
-- TipTap 3 editor with `tiptap-markdown` for markdown in/out
+- TipTap 3 + `tiptap-markdown` for markdown in/out
 - `react-markdown` + GFM for the public preview
-- Single markdown file + media folder on disk (Railway volume at `/data`)
+- Plain disk storage: one markdown file + a media folder (Railway volume at `/data`)
+
+## How it works
+
+### Storage
+
+`document.md` and `media/<uuid>.<ext>` live under `DATA_DIR` (defaults to
+`./data`, set to `/data` on Railway). Markdown is the source of truth: the
+editor serializes to markdown on save/preview, and the public page renders the
+raw markdown — preview and edit can never drift apart.
+
+### Media
+
+- Uploads stream the raw request body straight to disk (no multipart), so
+  500 MB stays memory-light. The cap is enforced by `Content-Length` and a
+  streaming byte counter.
+- Files are served with HTTP `Range` (video seeking), `HEAD`, and immutable
+  cache headers.
+- GC runs on save: files no longer referenced by the document are deleted. The
+  `×` button on a node deletes its file immediately.
+
+### Snapshots
+
+- Publish writes `snapshots/<slug>.md` and **hard-links** the media it
+  references into `snapshots/<slug>/media/` — zero extra disk, and the share
+  keeps working when the live document later deletes or GCs those files (the
+  snapshot's link keeps the bytes alive).
+- Load copies a snapshot back into the live document (hard-links its media back
+  in, GCs the old doc's now-unreferenced files). Unpublish deletes it.
+
+### Auth
+
+`/<code>` renders the editor only when the code matches (timing-safe compare);
+otherwise it falls through to snapshot lookup and then a 404. The editor posts
+the code to `/api/auth`, which sets a 30-day httpOnly `edit_key` cookie that
+gates every write API.
 
 ## Routes
 
-| Route          | Purpose                                                       |
-| -------------- | ------------------------------------------------------------- |
-| `/`            | Public preview of the single document                         |
-| `/<code>`      | Editor (edit/preview toggle, save) — 404 unless code matches  |
-| `/<slug>`      | Published snapshot: `<doc-title>-<date>-<hash>`               |
-| `/api/upload`  | Streaming file upload, 500 MB cap, cookie-gated               |
-| `/api/document`| Save the markdown document (atomic write + media GC)          |
-| `/api/publish` | Snapshot the current markdown as a public share               |
-| `/api/snapshots` | List published snapshots (edit-gated)                     |
-| `/api/snapshots/<slug>` | POST loads into the doc, DELETE unpublishes (edit-gated) |
-| `/media/<id>`  | Stored media: GET with HTTP Range, cookie-gated DELETE        |
-| `/snapshots/<slug>/media/<id>` | Snapshot media: GET with HTTP Range                 |
+| Route | Purpose |
+| --- | --- |
+| `/` | Public preview of the document |
+| `/<code>` | Editor — 404 unless the code matches |
+| `/<slug>` | Published snapshot |
+| `/api/upload` | Streaming upload, 500 MB cap, cookie-gated |
+| `/api/document` | Save markdown (atomic write + media GC), cookie-gated |
+| `/api/publish` | Snapshot current markdown, cookie-gated |
+| `/api/snapshots` | List snapshots, cookie-gated |
+| `/api/snapshots/<slug>` | `POST` load into doc, `DELETE` unpublish, cookie-gated |
+| `/media/<id>` | Live media: `GET` with Range, cookie-gated `DELETE` |
+| `/snapshots/<slug>/media/<id>` | Snapshot media: `GET` with Range |
 
 ## Env vars
 
 - `EDIT_SECRET` — the path code for the edit route (required)
-- `DATA_DIR` — storage root, defaults to `./data`; set to `/data` on Railway
-
-## Editing flow
-
-1. Open `/<code>`. The page posts the code to `/api/auth`, which sets an
-   httpOnly `edit_key` cookie (30 days).
-2. Upload via button, paste, or drag-drop. Media shows inline in edit mode.
-3. Save (button or `cmd+s`). On save, media files no longer referenced in
-   the document are deleted from disk.
-4. Publish snapshots the current editor state (even unsaved) as a share at
-   `/<doc-title>-<date>-<hash>` — e.g. `dump.frixaco.com/video-notes-2026-08-14-x3k2`.
-   A bar shows the link with a copy button.
-
-## Snapshots
-
-- Each publish writes `snapshots/<slug>.md` and hard-links the media it
-  references into `snapshots/<slug>/media/`. Hard links cost no extra disk,
-  and a snapshot keeps working when the live document later deletes or GCs
-  those files (the snapshot link keeps the file alive).
-- Snapshots are immutable. To remove one, delete its `.md` and `media/` dir
-  from `data/snapshots/` (Railway: `railway ssh` → `/data/snapshots`).
-- The editor's **shares** button lists all snapshots in a flat modal. Each row
-  has two icon actions: **load into document** (replaces the current document,
-  wiping it — snapshot media is hard-linked back in, old media is GC'd) and
-  **unpublish** (deletes the snapshot). Both ask for confirmation first.
-
-## Storage notes
-
-- Media is stored as `<uuid>.<ext>`; the original name lives only in the
-  markdown.
-- Removing a media node via its `×` button deletes the file immediately.
-  Keyboard-deleted nodes are cleaned up on the next save.
-- 500 MB is enforced both client-side and server-side (streamed byte count).
+- `DATA_DIR` — storage root, defaults to `./data`
 
 ## Local dev
 
 ```bash
 npm install
-# EDIT_SECRET=devcode in .env.local, data/ holds the doc
+echo "EDIT_SECRET=your-code" > .env.local
 npm run dev
 ```
 
-Open http://localhost:3000 (preview) and http://localhost:3000/devcode (edit).
+Open `http://localhost:3000` (preview) and `http://localhost:3000/your-code`
+(edit). `data/` and `.env*` are gitignored.
 
 ## Deploy (Railway)
 
-Linked to the `main` project, service `dump`, volume mounted at `/data`.
-Redeploy with `railway up -s dump`.
+Service `dump` in the `main` project, volume mounted at `/data`, env vars
+`EDIT_SECRET` and `DATA_DIR=/data`. Redeploy with `railway up -s dump`.
+
+## Storage caveats
+
+- Media is stored as `<uuid>.<ext>`; the original name lives only in the
+  markdown (and is used as the download filename).
+- Uploaded-but-never-saved files are not GC'd (GC only runs on save). They are
+  the one source of orphaned media; a snapshot hard-linking them keeps the
+  bytes shared rather than orphaned.
+- A 5 GB volume at 500 MB per file is roughly 10 max-size uploads. Snapshots
+  cost ~0 extra (hard links).
