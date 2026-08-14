@@ -11,7 +11,6 @@ import Image from "@tiptap/extension-image";
 import Placeholder from "@tiptap/extension-placeholder";
 import { Markdown } from "tiptap-markdown";
 import { DumpMedia } from "./dump-media-node";
-import { Brand } from "./brand";
 import { MarkdownPreview } from "./markdown-preview";
 import { SharesModal } from "./shares-modal";
 import { MAX_UPLOAD_BYTES, formatBytes } from "@/lib/media";
@@ -184,11 +183,7 @@ export function EditorShell({
 
   return (
     <div className="flex min-h-dvh flex-col" onKeyDown={onKeyDown}>
-      <header className="flex flex-wrap items-center gap-3 border-b-2 border-ink px-4 py-3 md:px-8">
-        <Link href="/">
-          <Brand />
-        </Link>
-
+      <header className="flex flex-wrap items-center gap-3 px-4 py-3 md:px-8">
         <span className="flex-1" />
 
         <div className="flex border border-ink">
@@ -328,7 +323,9 @@ export function EditorShell({
       </main>
 
       <footer className="flex items-center justify-between border-t border-line px-4 py-3 text-xs text-neutral-500 md:px-8">
-        <span>dump.frixaco.com</span>
+        <Link href="/" className="hover:underline">
+          dump.frixaco.com
+        </Link>
         <span>{formatBytes(previewMarkdown.length)}</span>
       </footer>
 
